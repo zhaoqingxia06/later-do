@@ -28,7 +28,9 @@ struct LaterDoRootView: View {
                         .transition(.opacity)
                 } else {
                     taskStack
-                        .transition(.move(edge: .top).combined(with: .opacity))
+                        // Existing tasks should feel anchored when the entry
+                        // expands, not re-enter as if they were newly created.
+                        .transition(.opacity.animation(.easeOut(duration: 0.14)))
                 }
             } else {
                 radialWorkspace
@@ -575,7 +577,7 @@ private enum RadialBranchLayout {
         let verticalOffset = centeredIndex * spacing
         // A compact fan reads as belonging to the dandelion without pushing
         // the text cards toward the far edge of the desktop.
-        let horizontalOffset = 88 - min(24, abs(verticalOffset) * 0.20)
+        let horizontalOffset = 70 - min(16, abs(verticalOffset) * 0.15)
         return CGPoint(
             x: center.x + horizontalOffset,
             y: center.y + verticalOffset
@@ -616,31 +618,23 @@ private struct RadialBranchLines: View {
 
                 // Keep the branch floating between the bubble and the card.
                 // The open ends imply affiliation without drawing a hard connector.
-                let branchStart: CGFloat = 0.38
-                let branchEnd = branchStart + 0.40 * staggeredProgress
+                let branchStart: CGFloat = 0.44
+                let branchEnd = branchStart + 0.30 * staggeredProgress
                 let floatingBranch = path.trimmedPath(
                     from: branchStart,
-                    to: min(0.78, branchEnd)
+                    to: min(0.74, branchEnd)
                 )
 
                 context.stroke(
                     floatingBranch,
-                    with: .color(.black.opacity(0.16)),
-                    style: StrokeStyle(lineWidth: 2.4, lineCap: .round)
+                    with: .color(.black.opacity(0.13)),
+                    style: StrokeStyle(lineWidth: 1.8, lineCap: .round)
                 )
 
                 context.stroke(
                     floatingBranch,
-                    with: .linearGradient(
-                        Gradient(colors: [
-                            .white.opacity(0.62),
-                            Color.cyan.opacity(0.32),
-                            .white.opacity(0.68)
-                        ]),
-                        startPoint: RadialBranchLayout.center,
-                        endPoint: endpoint
-                    ),
-                    style: StrokeStyle(lineWidth: 1.15, lineCap: .round)
+                    with: .color(.white.opacity(0.30)),
+                    style: StrokeStyle(lineWidth: 0.75, lineCap: .round)
                 )
             }
         }
