@@ -717,8 +717,9 @@ private struct TodoRow: View {
                         reduceMotion: reduceMotion,
                         paused: breathingPaused
                     ) { visibility, phase in
-                        MagicDissolveText(
-                            text: item.displayText,
+                        HoverConveyorText(
+                            fullText: item.text,
+                            restingText: item.displayText,
                             lineNumber: lineNumber,
                             isHovering: isHovering,
                             isDissolving: isDissolving,
@@ -907,6 +908,93 @@ private struct PoemLoopMotion: ViewModifier {
     private func wrappedPhase(_ value: Double) -> Double {
         let remainder = value.truncatingRemainder(dividingBy: 1)
         return remainder >= 0 ? remainder : remainder + 1
+    }
+}
+
+private struct HoverConveyorText: View {
+    let fullText: String
+    let restingText: String
+    let lineNumber: Int
+    let isHovering: Bool
+    let isDissolving: Bool
+    let reduceMotion: Bool
+
+    private let viewportWidth: CGFloat = 145
+    private let gap: CGFloat = 28
+    private let speed: CGFloat = 28
+    @State private var hoverStartedAt = Date.now
+
+    private var needsConveyor: Bool {
+        fullText.count > 24
+    }
+
+    var body: some View {
+        Group {
+            if needsConveyor {
+                ZStack(alignment: .leading) {
+                    if isHovering && !reduceMotion && !isDissolving {
+                        TimelineView(.animation(minimumInterval: 1.0 / 30.0)) { context in
+                            let elapsed = max(
+                                0,
+                                context.date.timeIntervalSince(hoverStartedAt) - 0.45
+                            )
+                            let cycleWidth = measuredTextWidth + gap
+                            let offset = (-CGFloat(elapsed) * speed)
+                                .truncatingRemainder(dividingBy: cycleWidth)
+
+                            HStack(spacing: gap) {
+                                conveyorCopy
+                                conveyorCopy
+                            }
+                            .fixedSize(horizontal: true, vertical: false)
+                            .offset(x: offset)
+                        }
+                    } else {
+                        MagicDissolveText(
+                            text: restingText,
+                            lineNumber: lineNumber,
+                            isHovering: false,
+                            isDissolving: isDissolving,
+                            reduceMotion: reduceMotion
+                        )
+                    }
+                }
+                .frame(width: viewportWidth, alignment: .leading)
+                .clipped()
+            } else {
+                MagicDissolveText(
+                    text: restingText,
+                    lineNumber: lineNumber,
+                    isHovering: isHovering,
+                    isDissolving: isDissolving,
+                    reduceMotion: reduceMotion
+                )
+            }
+        }
+        .onChange(of: isHovering) { _, hovering in
+            if hovering {
+                hoverStartedAt = .now
+            }
+        }
+    }
+
+    private var conveyorCopy: some View {
+        MagicDissolveText(
+            text: fullText,
+            lineNumber: lineNumber,
+            isHovering: false,
+            isDissolving: false,
+            reduceMotion: reduceMotion
+        )
+    }
+
+    private var measuredTextWidth: CGFloat {
+        let font = NSFont(name: "PingFang SC Medium", size: 15)
+            ?? NSFont.systemFont(ofSize: 15, weight: .medium)
+        return max(
+            viewportWidth,
+            ceil((fullText as NSString).size(withAttributes: [.font: font]).width)
+        )
     }
 }
 
