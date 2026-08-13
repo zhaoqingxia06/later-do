@@ -180,6 +180,17 @@ struct LaterDoRootView: View {
                         count: radialVisibleItems.count
                     )
                 )
+                .modifier(
+                    RadialBranchItemReveal(
+                        index: index,
+                        origin: RadialBranchLayout.center,
+                        destination: RadialBranchLayout.rowPosition(
+                            at: index,
+                            count: radialVisibleItems.count
+                        ),
+                        reduceMotion: reduceMotion
+                    )
+                )
                 .transition(
                     .asymmetric(
                         insertion: .offset(
@@ -581,7 +592,7 @@ private struct RadialBranchLines: View {
     let branchCount: Int
     let reduceMotion: Bool
 
-    @State private var revealProgress: CGFloat = 1
+    @State private var revealProgress: CGFloat = 0
 
     var body: some View {
         Canvas { context, _ in
@@ -640,7 +651,53 @@ private struct RadialBranchLines: View {
     }
 
     private func reveal() {
-        revealProgress = 1
+        guard !reduceMotion else {
+            revealProgress = 1
+            return
+        }
+
+        revealProgress = 0
+        withAnimation(.easeOut(duration: 0.42)) {
+            revealProgress = 1
+        }
+    }
+}
+
+private struct RadialBranchItemReveal: ViewModifier {
+    let index: Int
+    let origin: CGPoint
+    let destination: CGPoint
+    let reduceMotion: Bool
+
+    @State private var isRevealed = false
+
+    func body(content: Content) -> some View {
+        let travel = CGVector(
+            dx: (origin.x - destination.x) * 0.18,
+            dy: (origin.y - destination.y) * 0.18
+        )
+
+        content
+            .opacity(isRevealed || reduceMotion ? 1 : 0)
+            .scaleEffect(isRevealed || reduceMotion ? 1 : 0.88, anchor: .leading)
+            .offset(
+                x: isRevealed || reduceMotion ? 0 : travel.dx,
+                y: isRevealed || reduceMotion ? 0 : travel.dy
+            )
+            .onAppear {
+                guard !reduceMotion else {
+                    isRevealed = true
+                    return
+                }
+
+                isRevealed = false
+                withAnimation(
+                    .spring(response: 0.46, dampingFraction: 0.82)
+                        .delay(Double(index) * 0.06 + 0.06)
+                ) {
+                    isRevealed = true
+                }
+            }
     }
 }
 
