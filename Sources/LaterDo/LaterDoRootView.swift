@@ -317,7 +317,10 @@ struct LaterDoRootView: View {
         }
         .padding(.leading, 16)
         .padding(.trailing, 10)
-        .frame(height: 52)
+        .frame(
+            width: LaterDoLayout.taskCardSize.width,
+            height: LaterDoLayout.taskCardSize.height
+        )
         .background(
             .black.opacity(0.34),
             in: RoundedRectangle(cornerRadius: 24, style: .continuous)

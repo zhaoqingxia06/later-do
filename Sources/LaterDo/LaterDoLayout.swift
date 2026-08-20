@@ -11,6 +11,6 @@ enum LaterDoLayout {
         x: horizontalInset + iconCenterInWorkspace.x,
         y: collapsedTopInset + iconCenterInWorkspace.y
     )
-    static let inputPillHeight: CGFloat = 52
+    static let inputPillHeight = taskCardSize.height
     static let expandedInputTopInset = iconCenterFromPanelTop.y - inputPillHeight / 2
 }
