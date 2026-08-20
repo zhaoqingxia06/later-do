@@ -1,26 +1,64 @@
-# 待会办 Demo
+# 待会办（LaterDo）
 
-一个极轻量的 macOS 临时待办入口：输入后回车，任务掉入左下角；点击文字复制，悬停后点击火焰完成。
+一个轻量的 macOS 悬浮待办入口：输入后按回车，任务会保存在本机；点击任务可复制，悬停后可完成。
 
-## 构建
+## 运行要求
+
+- macOS 14 Sonoma 或更高版本
+- Xcode Command Line Tools（提供 Swift Package Manager）
+- 当前项目按 Apple Silicon macOS 验证；Intel Mac 需要自行验证构建
+
+## 从源码运行
 
 ```bash
-zsh scripts/package-app.sh
+git clone https://github.com/zhaoqingxia06/later-do.git
+cd later-do
+zsh scripts/package-app.sh release
 open "build/待会办.app"
 ```
 
-## Demo 范围
+也可以直接运行调试版本：
 
-- 原生玻璃输入胶囊
-- 常态显示一朵带简易点眼睛和小嘴表情的66pt绒球蒲公英，使用76pt稳定点击区，并以约16秒周期完全淡出和恢复；左键展开输入框，右键不设置功能
-- 回车后按创建顺序续写为纯文本诗行，最多显示 24 字；17pt 楷体诗墨叠加清晰暗边和极弱青紫折射，悬停时微光扫过文字，无卡片与外框
-- 已提交诗行与入口通过绝对时间共享同一个约 16 秒呼吸相位，逐渐完全隐去再显现；运行中新增诗句也会立即加入当前相位，活动输入框保持常亮
-- 鼠标离开空输入框 5 秒后自动收回 Icon；停留或重新进入会取消倒计时
-- 本地保存
-- 点击呼吸 Icon 可靠展开；展开后拖动输入框左侧箭头移动位置，并在下次启动恢复
-- 点击复制
-- 输入框支持选择文字，并使用 `⌘C / ⌘X / ⌘V / ⌘A` 完成复制、剪切、粘贴与全选
-- 常态只显示文字，悬停时火焰按钮紧跟在文字后方出现；点击文字后该位置切换为醒目的“已复制”，约 1.3 秒后若仍悬浮则恢复火焰，文字位置始终不动
-- 字体化为金紫色魔法尘消散，并触发全屏“完成 +1”庆祝反馈
+```bash
+swift run
+```
 
-全局快捷键、可撤销完成、位置设置和开机启动将在体验确认后逐步加入。
+首次打开如果 macOS 提示来源未验证，请在“系统设置 → 隐私与安全性”中允许打开。脚本使用 ad-hoc 签名，适合本机运行；公开分发前仍需要 Apple Developer 签名与公证。
+
+## 使用方式
+
+- 点击蒲公英展开输入框，输入后按回车添加任务。
+- 点击任务文字复制到剪贴板。
+- 悬停任务并点击火焰按钮完成任务。
+- 长按蒲公英可拖动窗口；点击输入框左侧箭头可收起。
+- `⌘⇧Space` 隐藏或显示入口。
+- 遵循系统“减少动态效果”设置。
+
+## 数据与权限
+
+任务只保存在本机，不需要账号、网络或后端服务。主要数据文件位于：
+
+```text
+~/Library/Application Support/LaterDo/todos.json
+```
+
+应用还会保留旧版本的 UserDefaults 数据，用于首次升级迁移。项目不会主动上传任务内容。
+
+## 开发与验证
+
+```bash
+swift test
+swift build -c release
+zsh scripts/package-app.sh release
+codesign --verify --deep --strict --verbose=2 "build/待会办.app"
+```
+
+GitHub Actions 会在 macOS 14 上执行测试、Release 构建、打包和签名校验。
+
+## 当前边界
+
+这是一个本地开源工具，不包含自动更新、开机启动、云同步、跨设备数据同步或正式安装器。构建产物使用 ad-hoc 签名，不等同于面向大众分发的 notarized 安装包。
+
+## License
+
+MIT，见 [LICENSE](LICENSE)。

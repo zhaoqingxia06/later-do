@@ -11,6 +11,10 @@ struct TodoItem: Codable, Equatable, Identifiable {
         self.createdAt = createdAt
     }
 
+    static func normalizedText(_ rawText: String) -> String {
+        rawText.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
     var displayText: String {
         guard text.count > 24 else { return text }
         return String(text.prefix(24)) + "…"
@@ -61,7 +65,7 @@ final class TodoStore: ObservableObject {
     }
 
     func add(_ text: String) {
-        let normalized = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        let normalized = TodoItem.normalizedText(text)
         guard !normalized.isEmpty else { return }
         items.append(TodoItem(text: normalized))
         persist()

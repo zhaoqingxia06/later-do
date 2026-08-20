@@ -1,3 +1,8 @@
 .build/
 build/
 .DS_Store
+.swiftpm/
+.idea/
+.vscode/
+.env
+.env.*

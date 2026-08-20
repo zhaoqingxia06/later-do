@@ -13,6 +13,10 @@ let package = Package(
             name: "LaterDo",
             path: "Sources/LaterDo",
             exclude: ["Resources"]
+        ),
+        .testTarget(
+            name: "LaterDoTests",
+            dependencies: ["LaterDo"]
         )
     ]
 )
