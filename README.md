@@ -4,9 +4,9 @@
 
 ## 运行要求
 
-- macOS 14 Sonoma 或更高版本
+- macOS 26 Tahoe 或更高版本
 - Xcode Command Line Tools（提供 Swift Package Manager）
-- 当前项目按 Apple Silicon macOS 验证；Intel Mac 需要自行验证构建
+- 当前项目按 Apple Silicon macOS 26 验证；Intel Mac 需要自行验证构建
 
 ## 从源码运行
 
