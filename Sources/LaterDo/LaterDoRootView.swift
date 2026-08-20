@@ -135,13 +135,13 @@ struct LaterDoRootView: View {
         }
         .buttonStyle(.plain)
         .background(
-            .black.opacity(0.30),
+            GlassCardPalette.fill,
             in: Capsule()
         )
         .adaptiveGlass(
             cornerRadius: 17,
             interactive: true,
-            tint: .black.opacity(0.16)
+            tint: GlassCardPalette.tint
         )
         .overlay {
             Capsule()
@@ -227,13 +227,13 @@ struct LaterDoRootView: View {
                 }
                     .buttonStyle(.plain)
                     .background(
-                        .black.opacity(0.34),
+                        GlassCardPalette.fill,
                         in: Capsule()
                     )
                     .adaptiveGlass(
                         cornerRadius: 12,
                         interactive: true,
-                        tint: .black.opacity(0.18)
+                        tint: GlassCardPalette.tint
                     )
                     .overlay {
                         Capsule()
@@ -322,7 +322,7 @@ struct LaterDoRootView: View {
             height: LaterDoLayout.taskCardSize.height
         )
         .background(
-            .black.opacity(0.34),
+            GlassCardPalette.fill,
             in: RoundedRectangle(
                 cornerRadius: LaterDoLayout.cardCornerRadius,
                 style: .continuous
@@ -331,14 +331,14 @@ struct LaterDoRootView: View {
         .adaptiveGlass(
             cornerRadius: LaterDoLayout.cardCornerRadius,
             interactive: true,
-            tint: .black.opacity(0.18)
+            tint: GlassCardPalette.tint
         )
         .overlay {
             RoundedRectangle(
                 cornerRadius: LaterDoLayout.cardCornerRadius,
                 style: .continuous
             )
-                .strokeBorder(.white.opacity(0.24), lineWidth: 0.8)
+                .strokeBorder(GlassCardPalette.border, lineWidth: 0.8)
         }
         .shadow(color: .black.opacity(0.14), radius: 18, y: 9)
         .animation(.snappy(duration: 0.22), value: draft.isEmpty)
@@ -782,7 +782,7 @@ private struct TodoRow: View {
         .frame(height: LaterDoLayout.taskCardSize.height)
         .frame(maxWidth: .infinity, alignment: .center)
         .background(
-            .black.opacity(isHovering ? 0.40 : 0.34),
+            isHovering ? GlassCardPalette.hoverFill : GlassCardPalette.fill,
             in: RoundedRectangle(
                 cornerRadius: LaterDoLayout.cardCornerRadius,
                 style: .continuous
@@ -791,7 +791,7 @@ private struct TodoRow: View {
         .adaptiveGlass(
             cornerRadius: LaterDoLayout.cardCornerRadius,
             interactive: true,
-            tint: .black.opacity(0.18)
+            tint: GlassCardPalette.tint
         )
         .overlay {
             RoundedRectangle(
@@ -799,7 +799,7 @@ private struct TodoRow: View {
                 style: .continuous
             )
                 .strokeBorder(
-                    .white.opacity(isHovering ? 0.34 : 0.20),
+                    isHovering ? GlassCardPalette.hoverBorder : GlassCardPalette.border,
                     lineWidth: isHovering ? 0.9 : 0.7
                 )
                 .allowsHitTesting(false)
@@ -853,6 +853,14 @@ private struct TodoRow: View {
             }
         }
     }
+}
+
+private enum GlassCardPalette {
+    static let fill = Color.black.opacity(0.22)
+    static let hoverFill = Color.black.opacity(0.28)
+    static let tint = Color.white.opacity(0.04)
+    static let border = Color.white.opacity(0.26)
+    static let hoverBorder = Color.white.opacity(0.36)
 }
 
 private struct HoverConveyorText: View {
