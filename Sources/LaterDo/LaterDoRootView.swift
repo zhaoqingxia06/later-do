@@ -75,8 +75,8 @@ struct LaterDoRootView: View {
 
             GlassBubbleEntryIcon()
                 .frame(width: 48, height: 48)
-                .scaleEffect(1.5)
-                .frame(width: 72, height: 72)
+                .scaleEffect(1.33)
+                .frame(width: 64, height: 64)
                 .scaleEffect(isIconDragActive ? 1.045 : 1)
                 .allowsHitTesting(false)
 
@@ -323,15 +323,21 @@ struct LaterDoRootView: View {
         )
         .background(
             .black.opacity(0.34),
-            in: RoundedRectangle(cornerRadius: 24, style: .continuous)
+            in: RoundedRectangle(
+                cornerRadius: LaterDoLayout.cardCornerRadius,
+                style: .continuous
+            )
         )
         .adaptiveGlass(
-            cornerRadius: 24,
+            cornerRadius: LaterDoLayout.cardCornerRadius,
             interactive: true,
             tint: .black.opacity(0.18)
         )
         .overlay {
-            RoundedRectangle(cornerRadius: 24, style: .continuous)
+            RoundedRectangle(
+                cornerRadius: LaterDoLayout.cardCornerRadius,
+                style: .continuous
+            )
                 .strokeBorder(.white.opacity(0.24), lineWidth: 0.8)
         }
         .shadow(color: .black.opacity(0.14), radius: 18, y: 9)
@@ -777,15 +783,21 @@ private struct TodoRow: View {
         .frame(maxWidth: .infinity, alignment: .center)
         .background(
             .black.opacity(isHovering ? 0.40 : 0.34),
-            in: RoundedRectangle(cornerRadius: 16, style: .continuous)
+            in: RoundedRectangle(
+                cornerRadius: LaterDoLayout.cardCornerRadius,
+                style: .continuous
+            )
         )
         .adaptiveGlass(
-            cornerRadius: 16,
+            cornerRadius: LaterDoLayout.cardCornerRadius,
             interactive: true,
             tint: .black.opacity(0.18)
         )
         .overlay {
-            RoundedRectangle(cornerRadius: 16, style: .continuous)
+            RoundedRectangle(
+                cornerRadius: LaterDoLayout.cardCornerRadius,
+                style: .continuous
+            )
                 .strokeBorder(
                     .white.opacity(isHovering ? 0.34 : 0.20),
                     lineWidth: isHovering ? 0.9 : 0.7
@@ -793,7 +805,12 @@ private struct TodoRow: View {
                 .allowsHitTesting(false)
         }
         .shadow(color: .black.opacity(0.12), radius: 9, y: 4)
-        .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .contentShape(
+            RoundedRectangle(
+                cornerRadius: LaterDoLayout.cardCornerRadius,
+                style: .continuous
+            )
+        )
         .onHover(perform: updateHoverState)
         // The card and text leave as one quiet object. The completion reward is
         // rendered from the entry bubble in the full-screen overlay.
@@ -920,8 +937,14 @@ private struct HoverConveyorText: View {
                     )
                 }
             }
+            .frame(
+                width: viewportWidth,
+                height: proxy.size.height,
+                alignment: .leading
+            )
         }
-        .frame(maxWidth: .infinity, minHeight: 24, alignment: .leading)
+        .frame(height: 24)
+        .frame(maxWidth: .infinity, alignment: .leading)
         .onChange(of: isHovering) { _, hovering in
             if hovering {
                 hoverStartedAt = .now
