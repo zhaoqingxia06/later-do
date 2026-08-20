@@ -12,9 +12,7 @@ let package = Package(
         .executableTarget(
             name: "LaterDo",
             path: "Sources/LaterDo",
-            resources: [
-                .process("Resources")
-            ]
+            exclude: ["Resources"]
         )
     ]
 )

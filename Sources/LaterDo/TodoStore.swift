@@ -46,7 +46,7 @@ final class TodoStore: ObservableObject {
             let data = try? Data(contentsOf: url),
             let storedItems = try? JSONDecoder().decode([TodoItem].self, from: data)
         {
-            items = storedItems
+            items = storedItems.sorted { $0.createdAt < $1.createdAt }
             return
         }
 
@@ -56,14 +56,14 @@ final class TodoStore: ObservableObject {
         else {
             return
         }
-        items = storedItems
+        items = storedItems.sorted { $0.createdAt < $1.createdAt }
         persist()
     }
 
     func add(_ text: String) {
         let normalized = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !normalized.isEmpty else { return }
-        items.insert(TodoItem(text: normalized), at: 0)
+        items.append(TodoItem(text: normalized))
         persist()
     }
 

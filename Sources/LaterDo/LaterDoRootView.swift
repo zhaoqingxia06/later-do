@@ -103,7 +103,7 @@ struct LaterDoRootView: View {
     private var radialWorkspace: some View {
         ZStack(alignment: .topLeading) {
             if isRadialMenuVisible {
-                if poemItems.isEmpty {
+                if store.items.isEmpty {
                     emptyRadialHint
                         .transition(.scale(scale: 0.82, anchor: .leading).combined(with: .opacity))
                         .zIndex(0)
@@ -155,22 +155,24 @@ struct LaterDoRootView: View {
     }
 
     private var radialTaskNetwork: some View {
-        ZStack(alignment: .topLeading) {
+        let visibleItems = radialVisibleItems
+        let firstLineNumber = store.items.count - visibleItems.count + 1
+
+        return ZStack(alignment: .topLeading) {
             RadialBranchLines(
-                branchCount: radialVisibleItems.count,
+                branchCount: visibleItems.count,
                 reduceMotion: reduceMotion
             )
             .frame(width: 360, height: 430, alignment: .topLeading)
             .allowsHitTesting(false)
 
-            ForEach(Array(radialVisibleItems.enumerated()), id: \.element.id) { index, item in
+            ForEach(Array(visibleItems.enumerated()), id: \.element.id) { index, item in
                 TodoRow(
                     item: item,
-                    lineNumber: poemItems.firstIndex(where: { $0.id == item.id }).map { $0 + 1 } ?? index + 1,
+                    lineNumber: firstLineNumber + index,
                     isDissolving: dissolvingIDs.contains(item.id),
                     wasCopied: copiedID == item.id,
                     reduceMotion: reduceMotion,
-                    breathingPaused: true,
                     onCopy: { copy(item) },
                     onComplete: { dissolve(item) },
                     onHoverChange: updateRadialHover
@@ -188,7 +190,7 @@ struct LaterDoRootView: View {
                         origin: RadialBranchLayout.center,
                         destination: RadialBranchLayout.rowPosition(
                             at: index,
-                            count: radialVisibleItems.count
+                            count: visibleItems.count
                         ),
                         reduceMotion: reduceMotion
                     )
@@ -198,11 +200,11 @@ struct LaterDoRootView: View {
                         insertion: .offset(
                             x: RadialBranchLayout.center.x - RadialBranchLayout.rowPosition(
                                 at: index,
-                                count: radialVisibleItems.count
+                                count: visibleItems.count
                             ).x,
                             y: RadialBranchLayout.center.y - RadialBranchLayout.rowPosition(
                                 at: index,
-                                count: radialVisibleItems.count
+                                count: visibleItems.count
                             ).y
                         )
                         .combined(with: .scale(scale: 0.72, anchor: .leading))
@@ -249,11 +251,11 @@ struct LaterDoRootView: View {
     }
 
     private var radialVisibleItems: [TodoItem] {
-        Array(poemItems.suffix(6))
+        Array(store.items.suffix(6))
     }
 
     private var radialOverflowCount: Int {
-        max(0, poemItems.count - radialVisibleItems.count)
+        max(0, store.items.count - 6)
     }
 
     private var expandedInputPill: some View {
@@ -283,6 +285,7 @@ struct LaterDoRootView: View {
                     .foregroundStyle(.white.opacity(0.58))
             )
                 .textFieldStyle(.plain)
+                .frame(maxWidth: .infinity, alignment: .leading)
                 .font(.system(size: 15, weight: .medium, design: .rounded))
                 .foregroundStyle(.white.opacity(0.96))
                 .focused($inputFocused)
@@ -349,17 +352,18 @@ struct LaterDoRootView: View {
     }
 
     private var taskStack: some View {
-        ScrollViewReader { proxy in
+        let items = store.items
+
+        return ScrollViewReader { proxy in
             ScrollView(.vertical) {
                 LazyVStack(alignment: .leading, spacing: 8) {
-                    ForEach(Array(poemItems.enumerated()), id: \.element.id) { index, item in
+                    ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
                         TodoRow(
                             item: item,
                             lineNumber: index + 1,
                             isDissolving: dissolvingIDs.contains(item.id),
                             wasCopied: copiedID == item.id,
                             reduceMotion: reduceMotion,
-                            breathingPaused: true,
                             onCopy: { copy(item) },
                             onComplete: { dissolve(item) }
                         )
@@ -371,7 +375,7 @@ struct LaterDoRootView: View {
                                 removal: .opacity
                             )
                         )
-                        .zIndex(Double(poemItems.count - index))
+                        .zIndex(Double(items.count - index))
                     }
                 }
                 .padding(.leading, 2)
@@ -383,17 +387,11 @@ struct LaterDoRootView: View {
             .frame(maxHeight: 414)
             .onHover(perform: updateExpandedTaskHover)
             .onChange(of: store.items.count) { _, _ in
-                guard let lastID = poemItems.last?.id else { return }
+                guard let lastID = store.items.last?.id else { return }
                 withAnimation(.easeOut(duration: 0.34)) {
                     proxy.scrollTo(lastID, anchor: .bottom)
                 }
             }
-        }
-    }
-
-    private var poemItems: [TodoItem] {
-        store.items.sorted { lhs, rhs in
-            lhs.createdAt < rhs.createdAt
         }
     }
 
@@ -701,7 +699,6 @@ private struct TodoRow: View {
     let isDissolving: Bool
     let wasCopied: Bool
     let reduceMotion: Bool
-    let breathingPaused: Bool
     let onCopy: () -> Void
     let onComplete: () -> Void
     var onHoverChange: ((Bool) -> Void)? = nil
@@ -713,30 +710,17 @@ private struct TodoRow: View {
         HStack(spacing: 0) {
             HStack(spacing: 8) {
                 Button(action: onCopy) {
-                    SlowBreathingView(
-                        reduceMotion: reduceMotion,
-                        paused: breathingPaused
-                    ) { visibility, phase in
-                        HoverConveyorText(
-                            fullText: item.text,
-                            restingText: item.displayText,
-                            lineNumber: lineNumber,
-                            isHovering: isHovering,
-                            isDissolving: isDissolving,
-                            reduceMotion: reduceMotion
-                        )
-                        .modifier(
-                            PoemLoopMotion(
-                                phase: phase,
-                                visibility: visibility,
-                                lineNumber: lineNumber,
-                                reduceMotion: reduceMotion || breathingPaused
-                            )
-                        )
-                        .contentShape(Rectangle())
-                    }
+                    HoverConveyorText(
+                        fullText: item.text,
+                        restingText: item.displayText,
+                        isHovering: isHovering,
+                        isDissolving: isDissolving,
+                        reduceMotion: reduceMotion
+                    )
+                    .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                .frame(maxWidth: .infinity, alignment: .leading)
 
                 if wasCopied {
                     Label("已复制", systemImage: "checkmark.circle.fill")
@@ -840,137 +824,90 @@ private struct TodoRow: View {
     }
 }
 
-private struct SlowBreathingView<Content: View>: View {
-    let reduceMotion: Bool
-    let paused: Bool
-    private let content: (Double, Double) -> Content
-
-    init(
-        reduceMotion: Bool,
-        paused: Bool = false,
-        @ViewBuilder content: @escaping (Double, Double) -> Content
-    ) {
-        self.reduceMotion = reduceMotion
-        self.paused = paused
-        self.content = content
-    }
-
-    var body: some View {
-        TimelineView(.animation(minimumInterval: 1.0 / 30.0, paused: reduceMotion || paused)) { context in
-            let motionIsPaused = reduceMotion || paused
-            let phase = motionIsPaused ? 0.5 : phase(at: context.date)
-            content(motionIsPaused ? 1 : visibility(at: phase), phase)
-        }
-        .animation(.easeInOut(duration: 0.55), value: paused)
-    }
-
-    private func phase(at date: Date) -> Double {
-        let cycle = 16.0
-        return date.timeIntervalSinceReferenceDate
-            .truncatingRemainder(dividingBy: cycle) / cycle
-    }
-
-    private func visibility(at phase: Double) -> Double {
-        0.5 - 0.5 * cos(phase * 2 * .pi)
-    }
-}
-
-/// Adapts the reference's vertical 3D text loop into a stable poem layout.
-/// Each line moves through depth a little later than the previous one, while
-/// the whole poem keeps the same slow 16-second visibility breath as the entry.
-private struct PoemLoopMotion: ViewModifier {
-    let phase: Double
-    let visibility: Double
-    let lineNumber: Int
-    let reduceMotion: Bool
-
-    func body(content: Content) -> some View {
-        let delayedPhase = wrappedPhase(phase - Double((lineNumber - 1) % 6) * 0.035)
-        let wave = sin(delayedPhase * 2 * .pi)
-        let depth = 0.5 - 0.5 * cos(delayedPhase * 2 * .pi)
-
-        content
-            .scaleEffect(reduceMotion ? 1 : 0.965 + depth * 0.07, anchor: .leading)
-            .rotation3DEffect(
-                .degrees(reduceMotion ? 0 : wave * 3.2),
-                axis: (x: 1, y: 0, z: 0),
-                anchor: .leading,
-                perspective: 0.42
-            )
-            .offset(
-                x: reduceMotion ? 0 : depth * 4,
-                y: reduceMotion ? 0 : wave * 1.4
-            )
-            .brightness(reduceMotion ? 0 : depth * 0.045)
-            .opacity(reduceMotion ? 1 : visibility * (0.82 + depth * 0.18))
-    }
-
-    private func wrappedPhase(_ value: Double) -> Double {
-        let remainder = value.truncatingRemainder(dividingBy: 1)
-        return remainder >= 0 ? remainder : remainder + 1
-    }
-}
-
 private struct HoverConveyorText: View {
     let fullText: String
     let restingText: String
-    let lineNumber: Int
     let isHovering: Bool
     let isDissolving: Bool
     let reduceMotion: Bool
 
-    private let viewportWidth: CGFloat = 145
-    private let gap: CGFloat = 28
-    private let speed: CGFloat = 28
+    private static let gap: CGFloat = 28
+    private static let speed: CGFloat = 28
+    private let intrinsicTextWidth: CGFloat
+
     @State private var hoverStartedAt = Date.now
+
+    init(
+        fullText: String,
+        restingText: String,
+        isHovering: Bool,
+        isDissolving: Bool,
+        reduceMotion: Bool
+    ) {
+        self.fullText = fullText
+        self.restingText = restingText
+        self.isHovering = isHovering
+        self.isDissolving = isDissolving
+        self.reduceMotion = reduceMotion
+        let font = NSFont(name: "PingFang SC Medium", size: 15)
+            ?? NSFont.systemFont(ofSize: 15, weight: .medium)
+        intrinsicTextWidth = ceil(
+            (fullText as NSString).size(withAttributes: [.font: font]).width
+        )
+    }
 
     private var needsConveyor: Bool {
         fullText.count > 24
     }
 
     var body: some View {
-        Group {
-            if needsConveyor {
-                ZStack(alignment: .leading) {
-                    if isHovering && !reduceMotion && !isDissolving {
-                        TimelineView(.animation(minimumInterval: 1.0 / 30.0)) { context in
-                            let elapsed = max(
-                                0,
-                                context.date.timeIntervalSince(hoverStartedAt) - 0.45
-                            )
-                            let cycleWidth = measuredTextWidth + gap
-                            let offset = (-CGFloat(elapsed) * speed)
-                                .truncatingRemainder(dividingBy: cycleWidth)
+        GeometryReader { proxy in
+            let viewportWidth = max(1, proxy.size.width)
 
-                            HStack(spacing: gap) {
-                                conveyorCopy
-                                conveyorCopy
+            Group {
+                if needsConveyor {
+                    ZStack(alignment: .leading) {
+                        if isHovering && !reduceMotion && !isDissolving {
+                            TimelineView(.animation(minimumInterval: 1.0 / 30.0)) { context in
+                                let elapsed = max(
+                                    0,
+                                    context.date.timeIntervalSince(hoverStartedAt) - 0.45
+                                )
+                                let cycleWidth = max(viewportWidth, intrinsicTextWidth) + Self.gap
+                                let offset = (-CGFloat(elapsed) * Self.speed)
+                                    .truncatingRemainder(dividingBy: cycleWidth)
+
+                                HStack(spacing: Self.gap) {
+                                    conveyorCopy
+                                    conveyorCopy
+                                }
+                                .fixedSize(horizontal: true, vertical: false)
+                                .offset(x: offset)
                             }
-                            .fixedSize(horizontal: true, vertical: false)
-                            .offset(x: offset)
+                        } else {
+                            MagicDissolveText(
+                                text: restingText,
+                                isHovering: false,
+                                isDissolving: isDissolving,
+                                reduceMotion: reduceMotion
+                            )
                         }
-                    } else {
-                        MagicDissolveText(
-                            text: restingText,
-                            lineNumber: lineNumber,
-                            isHovering: false,
-                            isDissolving: isDissolving,
-                            reduceMotion: reduceMotion
-                        )
                     }
+                    .frame(width: viewportWidth, alignment: .leading)
+                    .clipped()
+                } else {
+                    // Short labels keep their intrinsic width and are not
+                    // forced through the long-text conveyor viewport.
+                    MagicDissolveText(
+                        text: restingText,
+                        isHovering: isHovering,
+                        isDissolving: isDissolving,
+                        reduceMotion: reduceMotion
+                    )
                 }
-                .frame(width: viewportWidth, alignment: .leading)
-                .clipped()
-            } else {
-                MagicDissolveText(
-                    text: restingText,
-                    lineNumber: lineNumber,
-                    isHovering: isHovering,
-                    isDissolving: isDissolving,
-                    reduceMotion: reduceMotion
-                )
             }
         }
+        .frame(maxWidth: .infinity, minHeight: 24, alignment: .leading)
         .onChange(of: isHovering) { _, hovering in
             if hovering {
                 hoverStartedAt = .now
@@ -981,26 +918,16 @@ private struct HoverConveyorText: View {
     private var conveyorCopy: some View {
         MagicDissolveText(
             text: fullText,
-            lineNumber: lineNumber,
             isHovering: false,
             isDissolving: false,
             reduceMotion: reduceMotion
         )
     }
 
-    private var measuredTextWidth: CGFloat {
-        let font = NSFont(name: "PingFang SC Medium", size: 15)
-            ?? NSFont.systemFont(ofSize: 15, weight: .medium)
-        return max(
-            viewportWidth,
-            ceil((fullText as NSString).size(withAttributes: [.font: font]).width)
-        )
-    }
 }
 
 private struct MagicDissolveText: View {
     let text: String
-    let lineNumber: Int
     let isHovering: Bool
     let isDissolving: Bool
     let reduceMotion: Bool
