@@ -3,6 +3,8 @@ import CoreGraphics
 enum LaterDoLayout {
     static let panelSize = CGSize(width: 390, height: 500)
     static let horizontalInset: CGFloat = 15
+    static let contentWidth = panelSize.width - horizontalInset * 2
+    static let taskCardSize = CGSize(width: 280, height: 40)
     static let collapsedTopInset: CGFloat = 14
     static let iconCenterInWorkspace = CGPoint(x: 38, y: 180)
     static let iconCenterFromPanelTop = CGPoint(

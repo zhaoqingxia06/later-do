@@ -118,7 +118,7 @@ struct LaterDoRootView: View {
                 .position(RadialBranchLayout.center)
                 .zIndex(2)
         }
-        .frame(width: 360, height: 430, alignment: .topLeading)
+        .frame(width: LaterDoLayout.contentWidth, height: 430, alignment: .topLeading)
     }
 
     private var emptyRadialHint: some View {
@@ -163,7 +163,7 @@ struct LaterDoRootView: View {
                 branchCount: visibleItems.count,
                 reduceMotion: reduceMotion
             )
-            .frame(width: 360, height: 430, alignment: .topLeading)
+            .frame(width: LaterDoLayout.contentWidth, height: 430, alignment: .topLeading)
             .allowsHitTesting(false)
 
             ForEach(Array(visibleItems.enumerated()), id: \.element.id) { index, item in
@@ -177,7 +177,11 @@ struct LaterDoRootView: View {
                     onComplete: { dissolve(item) },
                     onHoverChange: updateRadialHover
                 )
-                .frame(width: 204, height: 44, alignment: .leading)
+                .frame(
+                    width: LaterDoLayout.taskCardSize.width,
+                    height: LaterDoLayout.taskCardSize.height,
+                    alignment: .center
+                )
                 .position(
                     RadialBranchLayout.rowPosition(
                         at: index,
@@ -241,7 +245,7 @@ struct LaterDoRootView: View {
                     .accessibilityLabel("还有 \(radialOverflowCount) 条待办，点击查看全部")
             }
         }
-        .frame(width: 360, height: 430, alignment: .topLeading)
+        .frame(width: LaterDoLayout.contentWidth, height: 430, alignment: .topLeading)
         .contentShape(Rectangle())
         .onHover { hovering in
             isPointerInsideRadialNetwork = hovering
@@ -356,7 +360,7 @@ struct LaterDoRootView: View {
 
         return ScrollViewReader { proxy in
             ScrollView(.vertical) {
-                LazyVStack(alignment: .leading, spacing: 8) {
+                LazyVStack(alignment: .leading, spacing: 10) {
                     ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
                         TodoRow(
                             item: item,
@@ -367,6 +371,7 @@ struct LaterDoRootView: View {
                             onCopy: { copy(item) },
                             onComplete: { dissolve(item) }
                         )
+                        .frame(width: LaterDoLayout.taskCardSize.width, alignment: .leading)
                         .id(item.id)
                         .transition(
                             .asymmetric(
@@ -570,12 +575,15 @@ private enum RadialBranchLayout {
         let safeIndex = min(max(index, 0), safeCount - 1)
         // Keep a small number of branches together around the icon, then grow
         // symmetrically toward both ends of the semicircle as tasks are added.
-        let spacing: CGFloat = 44
+        let spacing: CGFloat = 50
         let centeredIndex = CGFloat(safeIndex) - CGFloat(safeCount - 1) / 2
         let verticalOffset = centeredIndex * spacing
         // A compact fan reads as belonging to the dandelion without pushing
         // the text cards toward the far edge of the desktop.
-        let horizontalOffset = 70 - min(16, abs(verticalOffset) * 0.15)
+        let horizontalOffset = LaterDoLayout.contentWidth
+            - LaterDoLayout.taskCardSize.width
+            - center.x
+            - min(16, abs(verticalOffset) * 0.15)
         return CGPoint(
             x: center.x + horizontalOffset,
             y: center.y + verticalOffset
@@ -584,7 +592,10 @@ private enum RadialBranchLayout {
 
     static func rowPosition(at index: Int, count: Int) -> CGPoint {
         let node = node(at: index, count: count)
-        return CGPoint(x: node.x + 102, y: node.y)
+        return CGPoint(
+            x: node.x + LaterDoLayout.taskCardSize.width / 2,
+            y: node.y
+        )
     }
 }
 
@@ -759,8 +770,8 @@ private struct TodoRow: View {
         }
         .padding(.leading, 15)
         .padding(.trailing, 8)
-        .padding(.vertical, 6)
-        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+        .frame(height: LaterDoLayout.taskCardSize.height)
+        .frame(maxWidth: .infinity, alignment: .center)
         .background(
             .black.opacity(isHovering ? 0.40 : 0.34),
             in: RoundedRectangle(cornerRadius: 16, style: .continuous)
